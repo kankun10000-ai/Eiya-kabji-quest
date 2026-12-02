@@ -96,6 +96,34 @@ body{background:var(--deep);color:var(--text);font-family:var(--body);font-size:
 .code{width:100%;box-sizing:border-box;height:64px;resize:none;background:var(--deep);color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.7rem;font-family:ui-monospace,monospace;word-break:break-all}
 label.btn{display:block;cursor:pointer;box-sizing:border-box}
 #savechip{color:var(--good)}
+.gem{display:inline-flex;align-items:center;gap:3px;font-weight:900;vertical-align:middle}
+.gem i{width:.75em;height:.75em;transform:rotate(45deg);border:1px solid rgba(0,0,0,.45);display:inline-block;border-radius:2px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.gems{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px}
+.gcell{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.66rem;color:var(--muted)}.gcell .gem{font-size:1.1rem}.gcell b{color:var(--text);font-size:.85rem}
+.eqmini{width:44px}.eqmini svg{width:44px;height:auto}
+.item.pick{outline:3px solid var(--shu);outline-offset:1px}
+.plus{color:var(--gold);font-family:var(--display);font-weight:400}
+.eqd{display:flex;flex-direction:column;gap:8px;padding:10px}
+.eqd .btn{font-size:.88rem}
+.stars{font-size:.48rem;line-height:1.2;color:var(--gold);letter-spacing:-1px;white-space:nowrap}.stars.gold{color:#ffe27a;text-shadow:0 0 3px #f0bf4c}
+.dex .g{background:linear-gradient(135deg,#fff6c4,#f0bf4c);color:var(--ink);border-color:#a87a10}
+.learned span{position:relative}.learned span i{position:absolute;bottom:-2px;left:0;right:0;font-style:normal;font-size:.42rem;color:var(--gold);text-align:center}
+.learned span.goldk{background:linear-gradient(135deg,#fff6c4,#f0bf4c)}
+.bcount{position:absolute;top:3px;right:4px;font-size:.45rem;color:#ffe27a;letter-spacing:1px}
+.tscene{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:34px 10px 10px;border-radius:14px}
+.lot{background:rgba(0,0,0,.28);border:2px dashed rgba(255,255,255,.55);border-radius:10px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;color:#fff;padding:6px;text-shadow:0 1px 2px #000}
+.lot.pick{border:3px solid var(--gold)}
+.lot .empty{font-size:1.6rem;line-height:1}
+.house{display:block;width:40px;height:34px;background:var(--hc);clip-path:polygon(50% 0,100% 42%,100% 100%,0 100%,0 42%);box-shadow:inset 0 -8px 0 rgba(0,0,0,.25)}
+.house.sm{width:24px;height:20px;flex:none}
+.blist{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
+.bopt{display:flex;gap:8px;align-items:center;text-align:left;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:.8rem;line-height:1.3}
+.bopt:disabled{opacity:.45}
+.app.fit .items{grid-template-columns:repeat(3,1fr);gap:6px}
+.app.fit .item{gap:2px;padding:6px;font-size:.74rem;line-height:1.3}
+.app.fit .item .sw{height:9px}
+.app.fit .item .small{font-size:.62rem}
+.app.fit .gems{padding:6px}
 .swipehint{font-size:.68rem;color:var(--muted);text-align:center;letter-spacing:.04em}
 .ver{font-family:var(--body);font-size:.68rem;font-weight:900;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:1px 8px;vertical-align:.25em;letter-spacing:0;white-space:nowrap}
 .swipe-l{animation:sl .25s ease-out}.swipe-r{animation:sr .25s ease-out}
@@ -1365,6 +1393,35 @@ const ITEMS=[
  {id:"cp4",slot:"cp",n:"虹の服",c:"rainbow",p:500,tier:2}];
 const IT={};ITEMS.forEach(i=>IT[i.id]=i);
 const SLOTN={sw:"剣",hm:"かぶと",cp:"服"};
+/* ---- 漢字の結晶・かじや・町の復興・漢字の星 ---- */
+const GEMC=["#f4f4ff","#8fe3ff","#6fdc8c","#ffb84d","#ff6b8b","#f0bf4c"];
+const gem=(g,n)=>`<span class="gem"><i style="background:${GEMC[g]}"></i>${n!==undefined?`<b class="num">${n}</b>`:""}</span>`;
+const craftCost=it=>it.p===0?[]:it.tier===2?[[3,6],[4,4],[5,3]]:it.tier===1?[[1,5],[2,3]]:[[0,4]];
+const MAXLV=10;
+const upCost=n=>[[Math.min(5,Math.floor(n/2)),3+n]];
+const hasCost=cost=>cost.every(([g,n])=>(S.crys[g]||0)>=n);
+const payCost=cost=>cost.forEach(([g,n])=>{S.crys[g]-=n});
+const costHTML=cost=>cost.map(([g,n])=>gem(g,"×"+n)).join(" ");
+const BLD=[{id:"book",n:"本屋",d:"けいけんち +2%",c:"#7a9cff"},{id:"gem",n:"宝石店",d:"コイン +2%",c:"#ffd34d"},{id:"smith",n:"鍛冶場",d:"結晶が1つ多く出る確率 +3%",c:"#ff8a5d"},
+ {id:"clinic",n:"病院",d:"エイヤのHP +2",c:"#6fdc8c"},{id:"clock",n:"時計台",d:"小問の時間 +0.2秒",c:"#c9a0f0"},{id:"school",n:"学校",d:"ボスへのダメージ +1",c:"#f4f4ff"}];
+const BL={};BLD.forEach(b=>BL[b.id]=b);
+const bldTotal=()=>Object.values(S.bld||{}).reduce((a,x)=>a+x.filter(Boolean).length,0);
+const bldCost=()=>80+bldTotal()*20;
+function bonus(){
+ const lv=id=>(S.lvq&&S.lvq[id])||0,cnt={};
+ Object.values(S.bld||{}).forEach(a=>a.forEach(b=>{if(b)cnt[b]=(cnt[b]||0)+1}));
+ const c=k=>cnt[k]||0;
+ return {dmg:lv(S.eq.sw),def:lv(S.eq.hm),gain:lv(S.eq.cp)*.03,
+  xp:Math.min(1,c("book")*.02),coin:Math.min(1,c("gem")*.02),cry:Math.min(.6,c("smith")*.03),
+  hp:Math.min(60,c("clinic")*2),time:Math.min(2,Math.round(c("clock")*2)/10),boss:Math.min(15,c("school"))};
+}
+function bonusText(){const b=bonus(),o=[];
+ if(b.xp)o.push(`けいけんち+${Math.round(b.xp*100)}%`);if(b.coin)o.push(`コイン+${Math.round(b.coin*100)}%`);if(b.cry)o.push(`結晶+${Math.round(b.cry*100)}%`);
+ if(b.hp)o.push(`HP+${b.hp}`);if(b.time)o.push(`時間+${b.time}秒`);if(b.boss)o.push(`ボスへ+${b.boss}`);return o.length?o.join("　"):"まだない"}
+const starOf=k=>isM(k)&&S.rv[k]?1+Math.min(4,S.rv[k].n):0;
+const goldCount=()=>DATA.filter(d=>starOf(d.k)>=5).length;
+function addCrys(g,n){S.crys[g]=(S.crys[g]||0)+n;if(typeof B!=="undefined"&&B&&B.crys)B.crys[g]=(B.crys[g]||0)+n}
+const starHTML=s=>"★".repeat(s)+"☆".repeat(5-s);
 
 /* ===================== 絵 ===================== */
 let uid=0;
@@ -1373,7 +1430,7 @@ function heroSVG(eq){
  const body=cp.c==="rainbow"?`url(#${id})`:cp.c;
  const defs=cp.c==="rainbow"?`<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".33" stop-color="#ffd93d"/><stop offset=".66" stop-color="#4dd4a8"/><stop offset="1" stop-color="#6b8bff"/></linearGradient></defs>`:"";
  return `<svg viewBox="0 0 100 120" aria-label="勇者エイヤ">${defs}<ellipse cx="50" cy="114" rx="30" ry="5" fill="rgba(0,0,0,.35)"/>
-<g ${sw.glow?'style="filter:drop-shadow(0 0 5px #fff3a0)"':""}><rect x="74" y="20" width="6" height="58" rx="2" fill="${sw.c}" transform="rotate(18 77 70)"/></g><rect x="66" y="70" width="20" height="6" rx="2" fill="#f0bf4c" transform="rotate(18 77 70)"/>
+<g ${(sw.glow||(((S.lvq||{})[sw.id]||0)>=5))?`style="filter:drop-shadow(0 0 5px ${sw.glow?"#fff3a0":sw.c})"`:""}><rect x="74" y="20" width="6" height="58" rx="2" fill="${sw.c}" transform="rotate(18 77 70)"/></g><rect x="66" y="70" width="20" height="6" rx="2" fill="#f0bf4c" transform="rotate(18 77 70)"/>
 <path d="M28 108 L32 72 H68 L72 108Z" fill="${body}"/><path d="M30 74 Q50 86 70 74 L66 64 H34Z" fill="#e5553d"/>
 <circle cx="50" cy="46" r="24" fill="#ffd9b8"/><path d="M24 44 Q26 16 50 16 Q74 16 76 44 Q66 30 50 30 Q34 30 24 44Z" fill="${hm.c}"/>
 <path d="M44 14 L50 2 L56 14Z" fill="#f0bf4c"/><circle cx="42" cy="48" r="3.2" fill="#2a2440"/><circle cx="58" cy="48" r="3.2" fill="#2a2440"/>
@@ -1416,14 +1473,14 @@ function animateStrokes(svg){
 const skyCSS=st=>`linear-gradient(to bottom,${st.sky[0]},${st.sky[1]} 74%,${st.ground} 74%)`;
 
 /* ===================== 保存 ===================== */
-const VER="1.6";
+const VER="1.7";
 const VERTAG=`<span class="ver">Ver.${VER}</span>`;
 const KEY="eiya-kanji-v3",DAY=864e5,INT=[1,3,7,14,30],MASTER=2,LIMIT=5000;
 const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const dayStr=off=>{const d=new Date();d.setDate(d.getDate()+off);return fmt(d)};
 const today=()=>dayStr(0);
 function weekId(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return fmt(d)}
-function def(){return {lv:1,xp:0,coins:0,streak:0,last:null,days:[],shDays:[],shield:1,shieldWeek:null,mastery:{},rv:{},wrong:[],mdex:{},allies:{},party:[],own:["sw1","hm0","cp0"],eq:{sw:"sw1",hm:"hm0",cp:"cp0"},restored:{},kings:{},country:0,town:0,quest:null,doneDay:null,story:false,sound:true,dexGrade:1}}
+function def(){return {lv:1,xp:0,coins:0,streak:0,last:null,days:[],shDays:[],shield:1,shieldWeek:null,mastery:{},rv:{},wrong:[],mdex:{},allies:{},party:[],own:["sw1","hm0","cp0"],eq:{sw:"sw1",hm:"hm0",cp:"cp0"},restored:{},kings:{},country:0,town:0,quest:null,doneDay:null,story:false,sound:true,dexGrade:1,crys:[0,0,0,0,0,0],lvq:{},bld:{}}}
 let S=def();
 try{let raw=localStorage.getItem(KEY),data=null;
  try{data=raw?JSON.parse(raw):null}catch(e){data=null}
@@ -1555,7 +1612,7 @@ function screen(name,cls="app"){SCREEN=name;clearTimer();app.className=cls;app.s
   else if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.6){const f=dy<0?SW.up:SW.down;if(f)f()}},{passive:true});
 })();
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-function dots(k){const n=Math.min(S.mastery[k]||0,MASTER);return `<span class="dots">${Array.from({length:MASTER},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>`}
+function dots(k){if(isM(k)){const s=starOf(k);return `<span class="stars ${s>=5?"gold":""}">${"★".repeat(s)}</span>`}const n=Math.min(S.mastery[k]||0,MASTER);return `<span class="dots">${Array.from({length:MASTER},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>`}
 
 /* ===================== 物語 ===================== */
 function story(){
@@ -1594,13 +1651,14 @@ function home(dir){
  const restoredN=ctown.filter(x=>S.restored[x.id]).length;
  const tiles=ctown.map(x=>{const dn=townDone(x),un=townUnlocked(x),rs=S.restored[x.id],rn=x.ks.filter(isR).length;
   return `<button class="town ${rs?"":un?"gray":"locked"} ${x.id===S.town?"sel":""} ${townReady(x)?"ready":""}" data-t="${x.id}" style="background:${skyCSS(st)}" ${un?"":"disabled"} aria-label="${x.name}">
-   ${rn?`<span class="badge">さび${rn}</span>`:""}<b class="tn">${un?(rs?"★":"")+(x.i+1):"？"}</b>${rs&&ctown.length<=8?`<span class="kj">${x.ks.slice(0,4).join("")}</span>`:""}
+   ${rn?`<span class="badge">さび${rn}</span>`:""}<b class="tn">${un?(rs?"★":"")+(x.i+1):"？"}</b>${rs&&(S.bld[x.id]||[]).some(Boolean)?`<span class="bcount">${"■".repeat((S.bld[x.id]||[]).filter(Boolean).length)}</span>`:""}${rs&&ctown.length<=8?`<span class="kj">${x.ks.slice(0,4).join("")}</span>`:""}
    <span class="pg"><i style="width:${rs?100:dn/x.ks.length*100}%"></i></span></button>`}).join("");
  const dn=townDone(t);
  let act;
  if(townReady(t))act=`<button class="btn gold" id="go" data-mode="guard">門番にいどむ</button>`;
  else act=`<button class="btn" id="go" data-mode="town">${t.name}でたたかう</button>`;
  if(kingReady(c))act=`<div class="duo">${act}<button class="btn gold" id="king">国の王にいどむ</button></div>`;
+ else if(S.restored[t.id])act=`<div class="duo">${act}<button class="btn gold" id="build">町を育てる</button></div>`;
  const rv=reviewList().length,qleft=S.quest.items.filter(q=>q.p<qdef(q.id).n).length,claim=qAllDone()&&!S.quest.claimed;
  const badge=claim?`<span class="nbadge">宝箱</span>`:rv?`<span class="nbadge">さび${rv}</span>`:qleft?`<span class="nbadge">${qleft}</span>`:"";
  app.innerHTML=`<div class="main" id="sc">
@@ -1609,15 +1667,15 @@ function home(dir){
    <div style="min-width:0;display:flex;flex-direction:column;gap:3px">
     <div class="row between small"><b>Lv.${S.lv} <span class="tag gold">${titleText()}</span></b><span class="num"><i class="coin"></i><b style="color:var(--gold)">${S.coins}</b></span></div>
     <div class="bar thin"><i style="width:${Math.min(100,S.xp/need(S.lv)*100)}%"></i></div>
-    <div class="muted" style="font-size:.7rem">取りもどした文字 <b class="num" style="color:var(--text)">${mastered()}</b>/1026　れんぞく <b class="num" style="color:var(--gold)">${S.streak}</b>日　<span id="savechip">${S.savedAt?"保存 "+hm(S.savedAt):"自動セーブ"}</span></div></div></div>
+    <div class="muted" style="font-size:.7rem">文字 <b class="num" style="color:var(--text)">${mastered()}</b>/1026　金 <b class="num" style="color:#ffe27a">${goldCount()}</b>　れんぞく <b class="num" style="color:var(--gold)">${S.streak}</b>日　<span id="savechip">${S.savedAt?"保存 "+hm(S.savedAt):"自動セーブ"}</span></div></div></div>
   <div class="ribbon"><b>${gl}</b><span>${gt}</span></div>
   <div class="ctabs" id="ctabs" style="grid-template-columns:repeat(${trueOpen()?7:6},1fr)">${STAGES.map((s,i)=>`<button class="ctab ${S.kings[i]?"done":""}" data-c="${i}" aria-pressed="${i===c}" style="background:${skyCSS(s)}" ${cUnlocked(i)?"":"disabled"}>${i+1}年<small>${cUnlocked(i)?kyu(i)+(S.kings[i]?"★":""):"とじてる"}</small></button>`).join("")}${trueOpen()?`<button class="ctab truetab" id="truetab">真<small>${S.trueHero?"★":"勇者"}</small></button>`:""}</div>
   <div class="panel mapbox"><div class="mh"><b>${st.n}</b><span class="muted">町 <b class="num" style="color:var(--text)">${restoredN}</b>/${ctown.length}　${S.kings[c]?"王をたおした国":kingReady(c)?`<b style="color:var(--gold)">王に挑戦できる</b>`:`王まで あと${kingNeed(c)-restoredN}町`}</span></div><div class="towns" style="grid-template-columns:repeat(${ctown.length>12?5:4},1fr)">${tiles}</div></div>
-  <div class="panel tdetail"><div class="row between"><b class="small">${t.name}</b><span class="tag ${S.restored[t.id]?"gold":""}">${S.restored[t.id]?"取りもどした町":(townReady(t)?`覚えた ${dn}/${t.ks.length}　門番があらわれた！`:`覚えた ${dn}/${t.ks.length}　あと${guardNeed(t)-dn}字で門番`)}</span></div>
+  <div class="panel tdetail"><div class="row between"><b class="small">${t.name}</b><span class="tag ${S.restored[t.id]?"gold":""}">${S.restored[t.id]?`取りもどした町　建物 ${(S.bld[t.id]||[]).filter(Boolean).length}/3`:(townReady(t)?`覚えた ${dn}/${t.ks.length}　門番があらわれた！`:`覚えた ${dn}/${t.ks.length}　あと${guardNeed(t)-dn}字で門番`)}</span></div>
    <div class="krow">${t.ks.map(k=>`<div class="kc ${isR(k)?"r":isM(k)?"m":""}"><span class="kk">${k}</span>${dots(k)}</div>`).join("")}</div></div>
  </div>
  <div class="dock">${act}
-  <div class="nav4"><button class="btn sub" id="kdex">漢字<br>ずかん</button><button class="btn sub" id="mdex">なかま<br>図かん</button><button class="btn sub" id="equip">そうび<br>ショップ</button><button class="btn sub" id="today">きょうの<br>冒険${badge}</button></div></div>`;
+  <div class="nav4"><button class="btn sub" id="kdex">漢字<br>ずかん</button><button class="btn sub" id="mdex">なかま<br>図かん</button><button class="btn sub" id="equip">かじや<br>そうび</button><button class="btn sub" id="today">きょうの<br>冒険${badge}</button></div></div>`;
  bindSound();
  if(dir)$("#sc").classList.add(dir==="l"?"swipe-l":"swipe-r");
  const goCountry=(cc,d)=>{if(cc<0||cc>5)return;if(!cUnlocked(cc)){SE.ng();return}SE.tap();S.country=cc;
@@ -1627,6 +1685,7 @@ function home(dir){
  app.querySelectorAll(".town").forEach(b=>b.onclick=()=>{SE.tap();S.town=+b.dataset.t;save();home()});
  $("#go").onclick=e=>startBattle(e.currentTarget.dataset.mode);
  if($("#king"))$("#king").onclick=()=>startBattle("king");
+ if($("#build"))$("#build").onclick=()=>{SE.tap();TSEL=0;townScreen(t.id)};
  if($("#truetab"))$("#truetab").onclick=()=>{SE.tap();trueRoad()};
  $("#kdex").onclick=()=>{SE.tap();kanjiDex()};$("#mdex").onclick=()=>{SE.tap();monsterDex()};
  $("#equip").onclick=()=>{SE.tap();equipScreen()};$("#today").onclick=()=>{SE.tap();todayScreen()};
@@ -1640,7 +1699,7 @@ function trueRoad(){
   <div><div class="eyebrow">TRUE HERO</div><h1>真の勇者への道</h1></div>
   <div class="panel small" style="line-height:1.8">6つの国の王をたおしたエイヤ。けれど、まだ文字が もどっていない町がある…。<br>すべての学年の町を取りもどしたとき、<b style="color:var(--gold)">真の魔王</b>があらわれる。</div>
   <div class="panel tlist">${rows}</div>
-  <div class="panel row between"><span>コンプリートした学年 <b class="num" style="color:var(--gold)">${doneN}</b>/6</span>${S.trueHero?`<span class="tag gold">称号「真の勇者」</span>`:""}</div>
+  <div class="panel row between"><span>コンプリートした学年 <b class="num" style="color:var(--gold)">${doneN}</b>/6　金の漢字 <b class="num" style="color:#ffe27a">${goldCount()}</b>/1026</span>${S.trueHero?`<span class="tag gold">称号「真の勇者」</span>`:""}</div>
  </div>
  <div class="dock"><button class="btn gold" id="tb" ${trueReady()?"":"disabled"}>${S.trueHero?"真の魔王をたおした！ 真の勇者":trueReady()?"真の魔王にいどむ":"全学年コンプリートで 真の魔王があらわれる"}</button><button class="btn sub" id="back">← もどる</button></div>`;
  app.querySelectorAll(".trow").forEach(b=>b.onclick=()=>{SE.tap();const c=+b.dataset.c;S.country=c;S.town=(CTOWNS[c].map(i=>TOWNS[i]).find(x=>townUnlocked(x)&&!S.restored[x.id])||TOWNS[CTOWNS[c][0]]).id;save();home()});
@@ -1723,20 +1782,22 @@ function todayScreen(){
 }
 
 /* ===================== 宝箱 ===================== */
+function chestG(){const ug=[0,1,2,3,4,5].filter(cUnlocked);return Math.random()<.6?TOWNS[S.town].c:ug[Math.floor(Math.random()*ug.length)]}
 function rollChest(gold){
  const notOwned=ITEMS.filter(i=>!S.own.includes(i.id)&&i.p>0);
  const eggs=MON.filter(m=>(S.mdex[m.id]||0)>=1&&!S.allies[m.id]&&m.kind!=="boss");
  const r=Math.random();
  if(gold){
-  if(r<.4&&notOwned.length){const pool=notOwned.filter(i=>i.tier>=1);const it=shuffle(pool.length?pool:notOwned)[0];S.own.push(it.id);return {type:"item",it}}
+  if(r<.4){const g=chestG(),n=3+Math.floor(Math.random()*2);addCrys(g,n);return {type:"crys",g,n}}
   if(r<.7&&eggs.length){const m=shuffle(eggs)[0];addAlly(m);return {type:"ally",m}}
   const n=80+Math.floor(Math.random()*41);S.coins+=n;return {type:"coin",n};
  }
- if(r<.25&&notOwned.length){const pool=notOwned.filter(i=>i.tier===0);const it=shuffle(pool.length?pool:notOwned)[0];S.own.push(it.id);return {type:"item",it}}
+ if(r<.3){const g=chestG(),n=1+Math.floor(Math.random()*2);addCrys(g,n);return {type:"crys",g,n}}
  if(r<.45&&eggs.length){const m=shuffle(eggs)[0];addAlly(m);return {type:"ally",m}}
  const n=15+Math.floor(Math.random()*26);S.coins+=n;return {type:"coin",n};
 }
 function rewardHTML(rw){
+ if(rw.type==="crys")return `<div class="reward"><div class="big-num" style="font-size:1.8rem">${gem(rw.g,"+"+rw.n)}</div><b>${rw.g+1}年の漢字の結晶を手に入れた！</b><span class="muted small">「かじや」で そうびを作ったり強くしたりできる</span></div>`;
  if(rw.type==="coin")return `<div class="reward"><div class="big-num"><i class="coin"></i>+${rw.n}</div><b>コインを手に入れた！</b></div>`;
  if(rw.type==="item"){const eq=Object.assign({},S.eq,{[rw.it.slot]:rw.it.id});return `<div class="reward">${heroSVG(eq)}<b>${rw.it.n}を手に入れた！</b><span class="muted small">「そうび」で身につけられる</span></div>`}
  return `<div class="reward">${monsterSVG(rw.m)}<b>${rw.m.n}が なかまになった！</b><span class="muted small">${skillText(rw.m.sk)}</span></div>`;
@@ -1766,13 +1827,13 @@ function kanjiDex(dir){
  DEXP=Math.min(Math.max(0,DEXP),pages-1);
  const part=pool.slice(DEXP*PER,DEXP*PER+PER);
  if(!DEXSEL||!part.find(d=>d.k===DEXSEL))DEXSEL=part[0].k;
- const cls=d=>{const c=S.mastery[d.k]||0;return isR(d.k)?"r":c>=MASTER?"m":c>0&&c===MASTER-1?"l2":c>0?"l1":""};
+ const cls=d=>{const c=S.mastery[d.k]||0;return isR(d.k)?"r":starOf(d.k)>=5?"g":c>=MASTER?"m":c>0&&c===MASTER-1?"l2":c>0?"l1":""};
  app.innerHTML=`<div class="main" id="sc">
   <div class="row between"><h1>漢字ずかん</h1><span class="muted small num">${g}年（${kyu(g-1)}） 覚えた ${pool.filter(d=>isM(d.k)).length}/${pool.length}</span></div>
   <div class="grades">${[1,2,3,4,5,6].map(i=>`<button class="chip" data-g="${i}" aria-pressed="${g===i}">${i}年</button>`).join("")}</div>
   <div class="panel" style="padding:10px;display:flex;flex-direction:column;gap:6px"><div class="dex">${part.map(d=>`<button data-k="${d.k}" class="${cls(d)} ${d.k===DEXSEL?"sel":""}" aria-label="${d.k}">${d.k}</button>`).join("")}</div>
    ${pagerHTML(DEXP,pages)}
-   <div class="legend" style="margin-top:0"><span>うすい＝まだ</span><span style="color:var(--paper)">紙の色＝覚えた</span><span style="color:#f2c9a6">茶色＝さびた</span></div></div>
+   <div class="legend" style="margin-top:0"><span>うすい＝まだ</span><span style="color:var(--paper)">紙の色＝覚えた</span><span style="color:#f2c9a6">茶色＝さびた</span><span style="color:#ffe27a">金色＝☆5</span></div></div>
   <div id="detail" class="panel">${explainHTML(BYK[DEXSEL])}</div>
  </div>${backDock}`;
  if(dir)$("#sc").classList.add(dir==="l"?"swipe-l":"swipe-r");
@@ -1812,27 +1873,54 @@ function monsterDex(dir){
  });
 }
 const SLOTS=["sw","hm","cp"];let EQS=0;
+let EQI=null;
 function equipScreen(dir,msg){
  screen("dex","app fit");
- const sl=SLOTS[EQS];
- const items=ITEMS.filter(i=>i.slot===sl).map(i=>{const own=S.own.includes(i.id),on=S.eq[sl]===i.id;
-  const sw=i.c==="rainbow"?"linear-gradient(90deg,#ff6b6b,#ffd93d,#4dd4a8,#6b8bff)":i.c;
-  return `<button class="item ${on?"on":""} ${own?"":"lock"}" data-i="${i.id}"><span class="sw" style="background:${sw}"></span><b>${i.n}</b><span class="muted small">${on?"そうび中":own?"タップでそうび":`<i class="coin"></i>${i.p}で買う`}</span></button>`}).join("");
+ const sl=SLOTS[EQS],list=ITEMS.filter(i=>i.slot===sl),lv=id=>S.lvq[id]||0;
+ if(!EQI||IT[EQI].slot!==sl)EQI=S.eq[sl];
+ const swc=i=>i.c==="rainbow"?"linear-gradient(90deg,#ff6b6b,#ffd93d,#4dd4a8,#6b8bff)":i.c;
+ const tiles=list.map(i=>{const own=S.own.includes(i.id),on=S.eq[sl]===i.id;
+  return `<button class="item ${on?"on":""} ${own?"":"lock"} ${i.id===EQI?"pick":""}" data-i="${i.id}"><span class="sw" style="background:${swc(i)}"></span><b>${i.n}${own&&lv(i.id)?` <span class="plus">+${lv(i.id)}</span>`:""}</b><span class="muted small">${on?"そうび中":own?"もっている":"まだ作っていない"}</span></button>`}).join("");
+ const it=IT[EQI],own=S.own.includes(it.id),L=lv(it.id);
+ const eff={sw:"1強化ごとに 与えるダメージ +1",hm:"1強化ごとに 受けるダメージ -1",cp:"1強化ごとに けいけんち・コイン +3%"}[sl];
+ let act;
+ if(!own){const c=craftCost(it);act=`<button class="btn gold" id="craft" ${hasCost(c)?"":"disabled"}>作る　${costHTML(c)}</button>`}
+ else{const c=upCost(L);act=`<div class="duo"><button class="btn sub" id="wear" ${S.eq[sl]===it.id?"disabled":""}>${S.eq[sl]===it.id?"そうび中":"そうびする"}</button>${L>=MAXLV?`<button class="btn sub" disabled>+${MAXLV}（最大）</button>`:`<button class="btn gold" id="up" ${hasCost(c)?"":"disabled"}>+${L+1}へ　${costHTML(c)}</button>`}</div>`}
  app.innerHTML=`<div class="main" id="sc">
-  <div class="row between"><h1>そうび・ショップ</h1><span class="tag gold"><i class="coin"></i><span class="num">${S.coins}</span></span></div>
-  <div class="panel eqhero" style="display:flex;justify-content:center;padding:6px"><div style="width:68px">${heroSVG()}</div></div>
+  <div class="row between"><h1>かじや</h1><div class="eqmini">${heroSVG()}</div></div>
+  <div class="panel gems">${[0,1,2,3,4,5].map(g=>`<span class="gcell">${gem(g)}<small>${g+1}年</small><b class="num">${S.crys[g]||0}</b></span>`).join("")}</div>
   <div class="grades" style="justify-content:center">${SLOTS.map((s,i)=>`<button class="chip" data-s="${i}" aria-pressed="${i===EQS}">${SLOTN[s]}</button>`).join("")}</div>
-  <div class="panel" style="display:flex;flex-direction:column;gap:10px"><div class="items">${items}</div>${pagerHTML(EQS,3)}</div>
-  <div id="msg" class="muted small" style="text-align:center">${msg||"コインはバトルや宝箱で手に入る。宝箱からそうびが出ることも。"}</div>
+  <div class="panel" style="padding:10px"><div class="items">${tiles}</div></div>
+  <div class="panel eqd"><div class="row between wrap" style="gap:4px"><b>${it.n}${own?` <span class="plus">+${L}</span>`:""}</b><span class="muted small">${eff}</span></div>${act}
+   <div id="msg" class="muted small">${msg||"結晶は、漢字を覚える・さびを直して星をふやす・町を取りもどすと手に入る。上の強化ほど上の学年の結晶が必要。"}</div></div>
  </div>${backDock}`;
  if(dir)$("#sc").classList.add(dir==="l"?"swipe-l":"swipe-r");
  $("#back").onclick=()=>home();
  bindPager(EQS,3,(i,d)=>{EQS=i;equipScreen(d)});
  app.querySelectorAll(".grades .chip").forEach(b=>b.onclick=()=>{SE.tap();EQS=+b.dataset.s;equipScreen()});
- app.querySelectorAll(".item").forEach(b=>b.onclick=()=>{const it=IT[b.dataset.i];
-  if(S.own.includes(it.id)){S.eq[it.slot]=it.id;SE.tap();save();equipScreen();return}
-  if(S.coins>=it.p){S.coins-=it.p;S.own.push(it.id);S.eq[it.slot]=it.id;SE.chest();save();equipScreen(null,`${it.n}を買った！`)}
-  else{$("#msg").textContent=`コインがあと ${it.p-S.coins} 足りない`;SE.ng()}});
+ app.querySelectorAll(".item").forEach(b=>b.onclick=()=>{SE.tap();EQI=b.dataset.i;equipScreen()});
+ if($("#wear"))$("#wear").onclick=()=>{S.eq[sl]=it.id;SE.tap();save();equipScreen(null,`${it.n}をそうびした`)};
+ if($("#craft"))$("#craft").onclick=()=>{const c=craftCost(it);if(!hasCost(c))return;payCost(c);S.own.push(it.id);S.eq[sl]=it.id;SE.chest();save();equipScreen(null,`${it.n}を作った！`)};
+ if($("#up"))$("#up").onclick=()=>{const c=upCost(L);if(!hasCost(c))return;payCost(c);S.lvq[it.id]=L+1;SE.lvup();save();equipScreen(null,`${it.n}が +${L+1} になった！`)};
+}
+/* ===================== 町の復興 ===================== */
+let TSEL=0;
+function townScreen(id,msg){
+ screen("town","app fit");
+ const t=TOWNS[id],st=STAGES[t.c];if(!S.bld[id])S.bld[id]=[null,null,null];const slots=S.bld[id],cost=bldCost();
+ app.innerHTML=`<div class="main">
+  <div class="row between"><h1>${t.name}</h1><span class="tag gold"><i class="coin"></i><span class="num">${S.coins}</span></span></div>
+  <div class="tscene" style="background:${skyCSS(st)}">${slots.map((b,i)=>`<button class="lot ${i===TSEL?"pick":""}" data-l="${i}">${b?`<span class="house" style="--hc:${BL[b].c}"></span><small>${BL[b].n}</small>`:`<span class="empty">＋</span><small>あき地</small>`}</button>`).join("")}</div>
+  <div class="muted small" style="text-align:center">もどった文字：<span style="font-family:var(--kanji);color:var(--text)">${t.ks.join(" ")}</span></div>
+  <div class="panel blist">${BLD.map(b=>`<button class="bopt" data-b="${b.id}" ${slots[TSEL]===b.id?"disabled":""}><span class="house sm" style="--hc:${b.c}"></span><span><b>${b.n}</b><br><span class="muted" style="font-size:.66rem">${b.d}</span></span></button>`).join("")}</div>
+  <div class="panel small"><b>すべての町の効果</b>　<span class="muted">${bonusText()}</span></div>
+  <div id="msg" class="muted small" style="text-align:center">${msg||`あき地をえらんで、建てる建物をタップ（<i class="coin"></i>${cost}）。建てかえもできる。`}</div>
+ </div><div class="dock"><button class="btn sub" id="back">← もどる</button></div>`;
+ app.querySelectorAll(".lot").forEach(b=>b.onclick=()=>{SE.tap();TSEL=+b.dataset.l;townScreen(id)});
+ app.querySelectorAll(".bopt").forEach(b=>b.onclick=()=>{
+  if(S.coins<cost){$("#msg").innerHTML=`コインがあと <b>${cost-S.coins}</b> 足りない。バトルでコインを集めよう`;SE.ng();return}
+  S.coins-=cost;slots[TSEL]=b.dataset.b;SE.chest();save();const nm=BL[b.dataset.b].n;TSEL=(TSEL+1)%3;townScreen(id,`${nm}を建てた！ 次の建物は <i class="coin"></i>${bldCost()}`)});
+ $("#back").onclick=()=>home();
 }
 
 /* ===================== バトル ===================== */
@@ -1896,7 +1984,8 @@ function startBattle(mode){
  else{m=SABI;ks=shuffle(reviewList()).slice(0,6);if(!ks.length)return home();hp=ks.length*11}
  const sk={hint:0,time:0,guard:0,xp:1,coin:1,heal:0};
  S.party.forEach(id=>{const s=MON[id].sk;if(s.t==="xp"||s.t==="coin")sk[s.t]=Math.max(sk[s.t],s.v);else sk[s.t]+=s.v});
- B={mode,t,qs:buildQs(ks),i:0,hp:100,mhp:hp,max:hp,m,label,combo:0,maxCombo:0,ok:0,newM:[],fixed:[],xp:0,coinB:0,intro:true,sk,healed:false,stroke:0,fast:0,cred:new Set()};
+ B={mode,t,qs:buildQs(ks),i:0,hp:100,mhp:hp,max:hp,m,label,combo:0,maxCombo:0,ok:0,newM:[],fixed:[],xp:0,coinB:0,intro:true,sk,healed:false,stroke:0,fast:0,cred:new Set(),crys:[0,0,0,0,0,0],stars:[],bonus:bonus()};
+ B.hpMax=100+B.bonus.hp;B.hp=B.hpMax;B.sk.time+=B.bonus.time;
  if(m.id>=0&&!S.mdex[m.id])S.mdex[m.id]=1;save();
  screen("battle","app battle");playBgm(m.kind==="rare"?"rare":"s"+m.st,m.kind==="boss");
  if(m.kind==="rare")SE.rare();else if(m.kind==="boss")SE.boss();
@@ -1932,7 +2021,7 @@ function renderQ(){
  app.innerHTML=`
  <div class="row between"><button class="chip" id="quit">← にげる</button><span class="tag">${B.mode==="rust"?"さびた漢字":B.mode==="true"?"魔王の城・最深部":B.t.name}</span>${soundBtn()}</div>
  <div class="arena" id="arena" style="background:${skyCSS(st)}">
-  <div class="plate l"><span class="name">エイヤ Lv.${S.lv}</span><div class="bar hp"><i style="width:${B.hp}%"></i></div></div>
+  <div class="plate l"><span class="name">エイヤ Lv.${S.lv}</span><div class="bar hp"><i style="width:${B.hp/B.hpMax*100}%"></i></div></div>
   <div class="plate r"><span class="name">${B.label}${B.m.n}</span><div class="bar mhp"><i style="width:${B.mhp/B.max*100}%"></i></div></div>
   <div class="side"><div class="fig" id="hero">${heroSVG()}</div>${allies}</div>
   <div class="fig ${B.m.kind==="boss"?"boss":""} ${B.m.kind==="rare"?"rare-glow":""}" id="mon">${monsterSVG(B.m)}</div>${intro}
@@ -1962,10 +2051,12 @@ function credit(k,ok){
  if(ok){
   qAdd("correct",1);
   const wasWrong=S.wrong.includes(k);S.wrong=S.wrong.filter(x=>x!==k);
-  if(isR(k)){S.rv[k].n++;S.rv[k].t=Date.now();B.fixed.push(k);B.xp+=10;qAdd("review",1);note="さびがとれた！"}
+  if(isR(k)){S.rv[k].n++;S.rv[k].t=Date.now();B.fixed.push(k);B.xp+=10;qAdd("review",1);
+   const s=starOf(k);addCrys(BYK[k].g-1,1);if(Math.random()<B.bonus.cry)addCrys(BYK[k].g-1,1);B.stars.push(k);note=s>=5?"金の漢字に！":`さびがとれた ☆${s}`}
   else if(!isM(k)&&B.cred.has(k)){B.xp+=2;note="（今回は1回まで）"}
   else if(!isM(k)){B.cred.add(k);S.mastery[k]=(S.mastery[k]||0)+1;
-   if(S.mastery[k]>=MASTER){S.rv[k]={t:Date.now(),n:0};B.newM.push(k);B.xp+=15;qAdd("master",1);note="覚えた！"}
+   if(S.mastery[k]>=MASTER){S.rv[k]={t:Date.now(),n:0};B.newM.push(k);B.xp+=15;qAdd("master",1);note="覚えた！ ☆1";
+    addCrys(BYK[k].g-1,1);if(Math.random()<B.bonus.cry)addCrys(BYK[k].g-1,1)}
    else{B.xp+=5;note=`あと${MASTER-S.mastery[k]}回`}
    if(wasWrong)qAdd("review",1)}
   else{S.rv[k].t=Date.now();B.xp+=3;if(wasWrong)qAdd("review",1)}
@@ -2007,7 +2098,7 @@ function settle(ok,q,timeout){
  if(ok){
   B.combo++;B.maxCombo=Math.max(B.maxCombo,B.combo);B.ok++;const fast=el<B.lim*.4;
   if(fast){B.fast++;qAdd("fast",1)}
-  const dmg=10+Math.min(B.combo-1,4)*2+(fast?4:0);B.mhp=Math.max(0,B.mhp-dmg);
+  const dmg=10+Math.min(B.combo-1,4)*2+(fast?4:0)+B.bonus.dmg+(B.m.kind==="boss"?B.bonus.boss:0);B.mhp=Math.max(0,B.mhp-dmg);
   SE.ok();setTimeout(SE.slash,120);
   $("#hero svg").classList.add("lunge");setTimeout(()=>$("#mon svg")&&$("#mon svg").classList.add("hit"),150);
   popText("-"+dmg,"right");if(fast)popText("はやわざ！","left","#ffe27a");
@@ -2015,11 +2106,11 @@ function settle(ok,q,timeout){
  }else{
   B.combo=0;buzz(60);
   if(B.sk.guard>0){B.sk.guard--;popText("なかまが守った！","left","#46c48a");SE.ng()}
-  else{const hurt=B.m.kind==="boss"?25:20;B.hp=Math.max(0,B.hp-hurt);SE.ng();setTimeout(SE.ouch,150);$("#hero svg").classList.add("hit");popText("-"+hurt,"left")}
-  if(B.hp>0&&B.hp<=40&&B.sk.heal>0&&!B.healed){B.healed=true;B.hp=Math.min(100,B.hp+B.sk.heal);setTimeout(()=>popText("なかまが回復！","left","#46c48a"),500)}
+  else{const hurt=Math.max(6,(B.m.kind==="boss"?25:20)-B.bonus.def);B.hp=Math.max(0,B.hp-hurt);SE.ng();setTimeout(SE.ouch,150);$("#hero svg").classList.add("hit");popText("-"+hurt,"left")}
+  if(B.hp>0&&B.hp<=40&&B.sk.heal>0&&!B.healed){B.healed=true;B.hp=Math.min(B.hpMax,B.hp+B.sk.heal);setTimeout(()=>popText("なかまが回復！","left","#46c48a"),500)}
   verdict=timeout?"時間切れ！":`まちがい ${q.miss}回…`;
  }
- $(".hp>i").style.width=B.hp+"%";$(".mhp>i").style.width=(B.mhp/B.max*100)+"%";
+ $(".hp>i").style.width=(B.hp/B.hpMax*100)+"%";$(".mhp>i").style.width=(B.mhp/B.max*100)+"%";
  const end=B.hp<=0||B.mhp<=0||B.i===B.qs.length-1;
  let body;
  body=`<div class="pairs">${q.items.map(it=>{const x=it.x,n=(STROKES[x.k]||[]).length;
@@ -2035,7 +2126,7 @@ function settle(ok,q,timeout){
 function explainHTML(d,red=-1){
  const n=(STROKES[d.k]||[]).length;
  return `<div class="explain">${strokeSVG(d.k,{red,anim:true})}
-  <div class="yomi"><div><b>音</b>${d.on}</div><div><b>訓</b>${d.kun}</div><div><b>画数</b>${n}画${red>=0?`（赤は${red+1}画目）`:""}</div>
+  <div class="yomi"><div><b>星</b><span style="color:var(--gold)">${isM(d.k)?starHTML(starOf(d.k)):"まだ覚えていない"}</span></div><div><b>音</b>${d.on}</div><div><b>訓</b>${d.kun}</div><div><b>画数</b>${n}画${red>=0?`（赤は${red+1}画目）`:""}</div>
   <div class="juku"><ruby>${d.w}<rt>${d.wy}</rt></ruby></div><div>${d.m}</div></div></div>`;
 }
 function markToday(){
@@ -2052,18 +2143,18 @@ function finish(){
  if(win){
   qAdd("win",1);
   if(m.id>=0)S.mdex[m.id]=2;
-  if(B.mode==="guard"){S.restored[t.id]=true;restored=true;B.xp+=30;chest=true;
+  if(B.mode==="guard"){S.restored[t.id]=true;restored=true;B.xp+=30;chest=true;addCrys(t.c,3);
    const nx=CTOWNS[t.c].map(i=>TOWNS[i]).find(x=>!S.restored[x.id]);if(nx)S.town=nx.id}
-  else if(B.mode==="king"){S.kings[t.c]=true;kingWin=true;B.xp+=60;chest=true}
-  else if(B.mode==="true"){S.trueHero=true;trueWin=true;B.xp+=200;chest=true}
+  else if(B.mode==="king"){S.kings[t.c]=true;kingWin=true;B.xp+=60;chest=true;addCrys(t.c,5)}
+  else if(B.mode==="true"){S.trueHero=true;trueWin=true;B.xp+=200;chest=true;for(let g=0;g<6;g++)addCrys(g,3)}
   else chest=m.kind==="rare";
   if(chest===false)chest=false;
   const chance=m.kind==="rare"?1:B.mode==="town"?.25:B.mode==="rust"?0:.4;
   if(m.id>=0&&!S.allies[m.id]&&Math.random()<chance){addAlly(m);ally=m}
  }
  qAdd("combo",B.maxCombo,true);
- const coins=Math.round(((win?10:3)+B.newM.length*3+B.fixed.length*3)*B.sk.coin);S.coins+=coins;
- B.xp=Math.round(B.xp*B.sk.xp);
+ const coins=Math.round(((win?10:3)+B.newM.length*3+B.fixed.length*3)*B.sk.coin*(1+B.bonus.coin+B.bonus.gain));S.coins+=coins;
+ B.xp=Math.round(B.xp*B.sk.xp*(1+B.bonus.xp+B.bonus.gain));
  const sm=markToday();
  S.xp+=B.xp;let lvUp=false;while(S.xp>=need(S.lv)){S.xp-=need(S.lv);S.lv++;lvUp=true}
  const allDone=qAllDone(),showDone=allDone&&S.doneDay!==today();if(showDone)S.doneDay=today();
@@ -2087,9 +2178,10 @@ function finish(){
    <div><div class="big-num num">${B.ok}<span style="font-size:1rem">/${B.qs.length}</span></div><div class="muted small">せいかい</div></div>
    <div><div class="big-num num">+${B.xp}</div><div class="muted small">けいけんち</div></div>
    <div><div class="big-num num" style="font-size:1.6rem;line-height:1.3"><i class="coin"></i>${coins}</div><div class="muted small">コイン</div></div></div>
+  ${B.crys.some(n=>n)?`<div class="row" style="gap:10px;justify-content:center;flex-wrap:wrap"><span class="small muted">漢字の結晶</span>${B.crys.map((n,g)=>n?gem(g,"+"+n):"").join("")}</div>`:""}
   ${lvUp?`<div class="tag gold" style="font-size:.9rem">レベルアップ！ Lv.${S.lv}</div>`:""}
   ${B.newM.length?`<div><div class="eyebrow" style="margin-bottom:6px">覚えた漢字（文字がもどった）</div><div class="learned">${B.newM.map(k=>`<span>${k}</span>`).join("")}</div></div>`:""}
-  ${B.fixed.length?`<div><div class="eyebrow" style="margin-bottom:6px;color:#f2c9a6">さびがとれた漢字</div><div class="learned">${B.fixed.map(k=>`<span>${k}</span>`).join("")}</div></div>`:""}
+  ${B.fixed.length?`<div><div class="eyebrow" style="margin-bottom:6px;color:#f2c9a6">さびがとれて 星がふえた漢字</div><div class="learned">${B.fixed.map(k=>`<span class="${starOf(k)>=5?"goldk":""}">${k}<i>${"★".repeat(starOf(k))}</i></span>`).join("")}</div></div>`:""}
   ${progress}
   ${ally?`<div class="notice">${monsterSVG(ally).replace("<svg",'<svg style="height:70px;width:auto"')}<b>${ally.n}が なかまになりたそうに こちらを見ている…<br>なかまになった！</b><span class="muted small">${skillText(ally.sk)}</span></div>`:""}
   ${giveChest?chestHTML(gold,gold?"金の宝箱を見つけた！":"宝箱を見つけた！"):""}
